@@ -24,21 +24,12 @@ jobs:
         with:
           gradle-version: '8.12.1'
 
-      - name: Build mod
-        run: gradle build --stacktrace
+      - run: gradle build --stacktrace
 
       - name: Check the packaged jar
-        shell: bash
         run: |
           shopt -s nullglob
-          ls -la build/libs
-          jars=()
-          for f in build/libs/gelismisharita-*.jar; do
-            case "$f" in
-              *-dev.jar|*-sources.jar|*-javadoc.jar|*-plain.jar) continue ;;
-            esac
-            jars+=("$f")
-          done
+          jars=(build/libs/gelismisharita-*.jar)
           test "${#jars[@]}" -eq 1
           unzip -l "${jars[0]}" | grep -q 'dev/gelismisharita/GelismisHaritaClient.class'
           unzip -p "${jars[0]}" fabric.mod.json | jq -e '.version | test("^[0-9]")'
@@ -47,9 +38,6 @@ jobs:
         with:
           name: gelismisharita-jar
           path: |
-            build/libs/gelismisharita-*.jar
-            !build/libs/*-dev.jar
+            build/libs/*.jar
             !build/libs/*-sources.jar
-            !build/libs/*-javadoc.jar
-            !build/libs/*-plain.jar
           if-no-files-found: error
