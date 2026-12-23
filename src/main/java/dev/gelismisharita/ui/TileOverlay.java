@@ -80,13 +80,17 @@ final class TileOverlay {
 
                 TileService.TileTexture tile = tileService.texture(profile, zoom, tx, tz);
                 if (tile != null) {
+                    // BlueMap lowres PNGs pack color in the top half and normal/height metadata in the bottom half.
+                    int regionHeight = (profile.type() == WebMapProfile.Type.BLUEMAP && tile.height() == tile.width() * 2)
+                            ? tile.height() / 2
+                            : tile.height();
                     context.drawTexture(
                             RenderLayer::getGuiTextured,
                             tile.id(),
                             x0, y0,
                             0.0F, 0.0F,
                             drawW, drawH,
-                            tile.width(), tile.height(),
+                            tile.width(), regionHeight,
                             tile.width(), tile.height(),
                             argb
                     );
