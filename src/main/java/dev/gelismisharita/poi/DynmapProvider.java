@@ -1,0 +1,72 @@
+package dev.gelismisharita.poi;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.gelismisharita.config.WebMapProfile;
+
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** {sets: {setId: {label, markers: {id: {x,y,z,label}}, areas: {id: {x: [], z: [], label}}}}} */
+final class DynmapProvider implements WebMapProvider {
+    @Override
+    public URI markersUri(WebMapProfile profile) {
+        String world = profile.remoteMapId();
+        if (world == null || world.isBlank()) {
+            world = switch (profile.dimensionId()) {
+                case "minecraft:the_nether" -> "world_nether";
+                case "minecraft:the_end" -> "world_the_end";
+                default -> "world";
+            };
+        }
+        return URI.create(WebMapProvider.baseOf(profile) + "/tiles/_markers_/marker_"
+                + WebMapProvider.segment(world) + ".json");
+    }
+
+    @Override
+    public List<ExternalPoi> parse(String body, WebMapProfile profile) {
+        List<ExternalPoi> out = new ArrayList<>();
+        JsonObject sets = JsonParser.parseString(body).getAsJsonObject().getAsJsonObject("sets");
+        for (Map.Entry<String, JsonElement> set : sets.entrySet()) {
+            JsonObject group = set.getValue().getAsJsonObject();
+            String category = ProviderSupport.string(group, "label", set.getKey());
+            parseEntries(out, profile, group, "markers", set.getKey(), category);
+            parseEntries(out, profile, group, "areas", set.getKey(), category);
+        }
+        return out;
+    }
+
+    private static void parseEntries(List<ExternalPoi> out, WebMapProfile profile, JsonObject group,
+                                     String kind, String setId, String category) {
+        if (!group.has(kind)) {
+            return;
+        }
+        for (Map.Entry<String, JsonElement> entry : group.getAsJsonObject(kind).entrySet()) {
+            try {
+                JsonObject marker = entry.getValue().getAsJsonObject();
+                boolean area = kind.equals("areas");
+                double x = area ? center(marker.getAsJsonArray("x")) : marker.get("x").getAsDouble();
+                double z = area ? center(marker.getAsJsonArray("z")) : marker.get("z").getAsDouble();
+                Integer y = area ? null : (int) Math.floor(marker.get("y").getAsDouble());
+                ProviderSupport.add(out, profile, setId + "/" + kind + "/" + entry.getKey(),
+                        ProviderSupport.string(marker, "label", ""), x, y, z, category);
+            } catch (RuntimeException ignored) {
+                // Malformed marker.
+            }
+        }
+    }
+
+    private static double center(JsonArray values) {
+        double min = Double.POSITIVE_INFINITY;
+        double max = Double.NEGATIVE_INFINITY;
+        for (JsonElement value : values) {
+            min = Math.min(min, value.getAsDouble());
+            max = Math.max(max, value.getAsDouble());
+        }
+        return (min + max) / 2;
+    }
+}
