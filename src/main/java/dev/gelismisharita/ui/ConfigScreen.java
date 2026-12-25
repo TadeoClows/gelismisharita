@@ -16,6 +16,7 @@ import java.util.List;
 final class ConfigScreen extends Screen {
     private static final int ROW = 22;
     private static final int LIST_TOP = 168;
+    private static final double[] SIZE_STEPS = {0.8, 0.85, 0.91, 0.95, 1.0, 1.05, 1.1};
     private static final float[] OPACITY_STEPS = {0.50f, 0.70f, 0.85f, 1.00f};
     private static final double[] ZOOM_STEPS = {0.5, 0.67, 0.8, 1.0, 1.25, 1.5, 2.0};
 
@@ -80,16 +81,20 @@ final class ConfigScreen extends Screen {
             saveAndRebuild();
         });
 
-        addButton(left, 142, 98, "Regions: " + onOff(config.regionOverlayEnabled()), () -> {
+        addButton(left, 142, 72, "Areas " + onOff(config.regionOverlayEnabled()), () -> {
             config.setRegionOverlayEnabled(!config.regionOverlayEnabled());
             saveAndRebuild();
         });
-        addButton(left + 100, 142, 98, "Mini tiles: " + onOff(config.minimapTilesEnabled()), () -> {
+        addButton(left + 76, 142, 72, "Tiles " + onOff(config.minimapTilesEnabled()), () -> {
             config.setMinimapTilesEnabled(!config.minimapTilesEnabled());
             saveAndRebuild();
         });
-        addButton(left + 200, 142, 100, "Mini zoom x" + config.minimapZoomCorrection(), () -> {
-            config.setMinimapZoomCorrection(nextZoom(config.minimapZoomCorrection()));
+        addButton(left + 152, 142, 72, "Zoom " + config.minimapZoomCorrection(), () -> {
+            config.setMinimapZoomCorrection(nextStep(ZOOM_STEPS, config.minimapZoomCorrection()));
+            saveAndRebuild();
+        });
+        addButton(left + 228, 142, 72, "Size " + config.minimapSizeCorrection(), () -> {
+            config.setMinimapSizeCorrection(nextStep(SIZE_STEPS, config.minimapSizeCorrection()));
             saveAndRebuild();
         });
 
@@ -147,13 +152,13 @@ final class ConfigScreen extends Screen {
         return OPACITY_STEPS[0];
     }
 
-    private static double nextZoom(double current) {
-        for (double step : ZOOM_STEPS) {
+    private static double nextStep(double[] steps, double current) {
+        for (double step : steps) {
             if (step > current + 0.01) {
                 return step;
             }
         }
-        return ZOOM_STEPS[0];
+        return steps[0];
     }
 
     private void addButton(int x, int y, int buttonWidth, String text, Runnable action) {

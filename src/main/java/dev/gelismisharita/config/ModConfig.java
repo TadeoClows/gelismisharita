@@ -36,6 +36,8 @@ public final class ModConfig {
     private boolean regionOverlayEnabled = true;
     // Multiplies Xaero's minimap zoom, in case tiles and terrain do not line up.
     private double minimapZoomCorrection = 1.0;
+    // Fine-tunes the overlay box to Xaero's frame.
+    private double minimapSizeCorrection = 0.91;
     private float tileOpacity = 0.85f;
     private boolean showPlayerMarker = true;
     private boolean followPlayerOnMinimap = false;
@@ -165,6 +167,10 @@ public final class ModConfig {
             minimapZoomCorrection = 1.0;
         }
         minimapZoomCorrection = Math.clamp(minimapZoomCorrection, 0.25, 4.0);
+        if (!Double.isFinite(minimapSizeCorrection) || minimapSizeCorrection <= 0) {
+            minimapSizeCorrection = 0.91;
+        }
+        minimapSizeCorrection = Math.clamp(minimapSizeCorrection, 0.5, 1.5);
         playerMarkerLabel = playerMarkerLabel == null ? "" : playerMarkerLabel.strip();
         if (playerMarkerLabel.length() > 32) {
             playerMarkerLabel = playerMarkerLabel.substring(0, 32);
@@ -320,6 +326,14 @@ public final class ModConfig {
 
     public synchronized void setMinimapZoomCorrection(double factor) {
         minimapZoomCorrection = Math.clamp(factor, 0.25, 4.0);
+    }
+
+    public double minimapSizeCorrection() {
+        return minimapSizeCorrection;
+    }
+
+    public synchronized void setMinimapSizeCorrection(double factor) {
+        minimapSizeCorrection = Math.clamp(factor, 0.5, 1.5);
     }
 
     public float tileOpacity() {

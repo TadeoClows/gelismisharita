@@ -113,7 +113,7 @@ public final class XaeroBridge {
      * Reads the active Xaero Minimap HUD bounds, zoom and rotation mode.
      * Returns null when Xaero's Minimap is absent, hidden or unavailable.
      */
-    public static XaeroMinimapInfo minimapInfo() {
+    public static XaeroMinimapInfo minimapInfo(double sizeCorrection) {
         FabricLoader loader = FabricLoader.getInstance();
         if (!loader.isModLoaded("xaerominimap") && !loader.isModLoaded("xaerominimapfair")) {
             return null;
@@ -188,7 +188,9 @@ public final class XaeroBridge {
             int screenW = window.getScaledWidth();
             int screenH = window.getScaledHeight();
 
-            double boxSize = rawSize * scale;
+            // Xaero sizes its minimap in window pixels, not in GUI-scaled ones.
+            double pixelScale = scale / Math.max(1.0, window.getScaleFactor());
+            double boxSize = rawSize * pixelScale * sizeCorrection;
             double leftX = 0.0;
             double topY = 0.0;
 
@@ -235,8 +237,8 @@ public final class XaeroBridge {
 
             double centerX = leftX + boxSize / 2.0;
             double centerY = topY + boxSize / 2.0;
-            double radius = Math.max(12.0, (boxSize / 2.0) - 3.0 * scale);
-            double pixelsPerBlock = zoom * scale;
+            double radius = Math.max(12.0, (boxSize / 2.0) - 3.0 * pixelScale);
+            double pixelsPerBlock = zoom * pixelScale;
 
             if (!Double.isFinite(centerX) || !Double.isFinite(centerY)
                     || !Double.isFinite(radius) || !Double.isFinite(pixelsPerBlock) || pixelsPerBlock <= 0) {

@@ -139,7 +139,11 @@ public final class TopBar {
                     state.active(scope).ifPresent(activeProfile -> playerService.poll(scope, activeProfile));
                 }
                 if (!menuMayBeOpen) {
-                    renderMarkers(context, s, mouseX, mouseY);
+                    if (!menuMayBeOpen) {
+                    WorldMapRegionLayer.render(context, s, state.visibleRegions(scope),
+                            state.visiblePois(scope), mouseX, mouseY);
+                }
+                renderMarkers(context, s, mouseX, mouseY);
                 }
             }
             render(context, mouseX, mouseY);

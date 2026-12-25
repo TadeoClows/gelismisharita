@@ -103,7 +103,7 @@ final class MinimapOverlay {
         if (profile == null) {
             return;
         }
-        XaeroMinimapInfo info = XaeroBridge.minimapInfo();
+        XaeroMinimapInfo info = XaeroBridge.minimapInfo(config.minimapSizeCorrection());
         if (info == null) {
             return;
         }

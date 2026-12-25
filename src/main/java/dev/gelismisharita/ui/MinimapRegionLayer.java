@@ -10,9 +10,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Territory fills and borders inside the minimap frame. */
+/** Territory fills and borders inside a map frame (minimap or world map). */
 final class MinimapRegionLayer {
-    private static final int MAX_DRAWN = 150;
+    private static final int MAX_DRAWN = 400;
 
     private MinimapRegionLayer() {
     }
