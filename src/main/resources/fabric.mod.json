@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "gelismisharita",
+  "version": "${version}",
+  "name": "Gelismis Harita",
+  "description": "Xaero harita entegrasyonu ve web harita katmanlari.",
+  "authors": [
+    "TadeoClows"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.gelismisharita.GelismisHaritaClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*"
+  }
+}
