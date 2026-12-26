@@ -1,0 +1,24 @@
+--- a/src/main/java/dev/gelismisharita/ui/MinimapOverlay.java
++++ b/src/main/java/dev/gelismisharita/ui/MinimapOverlay.java
+@@ -1,4 +1,14 @@
++private static volatile String diagLast;
++private static volatile long diagAt;
++private static void diag(String msg) {
++    long now = System.currentTimeMillis();
++    if (msg.equals(diagLast) && now - diagAt < 5_000) return;
++    diagLast = msg; diagAt = now;
++    LOGGER.info("[diag] {}", msg);
++}
++
+ // DimensionMatch.matches(profile.dimension, dimension) kullan
+ // Scissor icinde RenderSystem blend guvenligi ile tileLayer.draw(...)
+--- a/src/main/java/dev/gelismisharita/tile/TileService.java
++++ b/src/main/java/dev/gelismisharita/tile/TileService.java
+@@ -1,3 +1,5 @@
++// problemLogged kaldirildi; her hatada WARN bas
++// load() icinde ilk 8 benzersiz URL icin [diag] INFO log
+--- a/src/main/java/dev/gelismisharita/screen/WebMapEditScreen.java
++++ b/src/main/java/dev/gelismisharita/screen/WebMapEditScreen.java
+@@ -1,2 +1,2 @@
+-// new Preset("diyojennw", "map.diyojennw.com.tr", "dynmap", "world", "flat")
++// new Preset("diyojennw", "http://map.diyojennw.com.tr:8123", "bluemap", "towny", "towny")
