@@ -1,0 +1,18 @@
+{
+  "key.categories.gelismisharita": "Gelismis Harita",
+  "key.gelismisharita.toggle_minimap": "Mini Harita Kaplamasını Aç/Kapat",
+  "screen.gelismisharita.config.title": "Gelismis Harita Yapılandırması",
+  "screen.gelismisharita.config.profiles": "Profilleri Düzenle",
+  "screen.gelismisharita.config.save_failed": "Yapılandırma kaydedilemedi!",
+  "screen.gelismisharita.profile_edit.title": "Profili Düzenle",
+  "screen.gelismisharita.profile_edit.reset_calibration": "Kalibrasyonu Sıfırla",
+  "screen.gelismisharita.profile.form.minimap": "Mini Harita",
+  "screen.gelismisharita.profile.form.world_map": "Dünya Haritası",
+  "screen.gelismisharita.profile.form.overlay": "Kaplama",
+  "screen.gelismisharita.sync.idle": "Bekliyor",
+  "screen.gelismisharita.sync.connecting": "Bağlanıyor",
+  "screen.gelismisharita.sync.fetching_config": "Yapılandırma Alınıyor",
+  "screen.gelismisharita.sync.syncing": "Eşitleniyor",
+  "screen.gelismisharita.sync.ready": "Hazır",
+  "screen.gelismisharita.sync.error": "Hata"
+}

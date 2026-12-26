@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "gelismisharita",
+  "version": "${version}",
+  "name": "Gelişmiş Harita",
+  "description": "Web map tile overlay (Dynmap, squaremap, BlueMap) for Xaero's Minimap.",
+  "authors": ["gelismisharita contributors"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.gelismisharita.GelismisHaritaClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.9",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "recommends": {
+    "xaerominimap": "*"
+  },
+  "suggests": {
+    "xaeroworldmap": "*"
+  }
+}

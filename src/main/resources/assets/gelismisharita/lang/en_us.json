@@ -1,0 +1,18 @@
+{
+  "key.categories.gelismisharita": "Gelişmiş Harita",
+  "key.gelismisharita.toggle_minimap": "Toggle minimap overlay",
+  "screen.gelismisharita.config.title": "Gelişmiş Harita configuration",
+  "screen.gelismisharita.config.profiles": "Edit profiles",
+  "screen.gelismisharita.config.save_failed": "Could not save the configuration!",
+  "screen.gelismisharita.profile_edit.title": "Edit profile",
+  "screen.gelismisharita.profile_edit.reset_calibration": "Reset calibration",
+  "screen.gelismisharita.profile.form.minimap": "Minimap",
+  "screen.gelismisharita.profile.form.world_map": "World map",
+  "screen.gelismisharita.profile.form.overlay": "Overlay",
+  "screen.gelismisharita.sync.idle": "Idle",
+  "screen.gelismisharita.sync.connecting": "Connecting",
+  "screen.gelismisharita.sync.fetching_config": "Fetching configuration",
+  "screen.gelismisharita.sync.syncing": "Syncing",
+  "screen.gelismisharita.sync.ready": "Ready",
+  "screen.gelismisharita.sync.error": "Error"
+}
