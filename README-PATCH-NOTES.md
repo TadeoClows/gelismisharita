@@ -22,6 +22,11 @@ Written on first start. Edit with the game closed (the toggle key rewrites the f
 - `minimap`: `shape`, `corner`, `size`, `marginX`, `marginY`, `pixelsPerBlock`, `lockNorth`.
   These must be matched to your Xaero minimap by hand; they are NOT read from Xaero.
 - `showPlayers`, `showXaeroWaypoints`, `showTopBar`, `worldMapGridVisible`.
+- `selfMarkerMode`: OFF, AUTO_HIDE_WITH_XAERO (default), ALIGN_OVER_XAERO, ALWAYS.
+- `xaeroIndicatorCutout`: GUI pixels left untouched at the centre (default 9, 0 disables).
+
+Profiles can be switched, added and tested in game: press K, or use "Web Maps" on Xaero's
+world map. Phase 1 changes and test steps are in PHASE1.md.
 
 ## Server requirements
 - Dynmap: a top-down (`iso_S_90_*`) map with `image-format: png` (Dynmap defaults to jpg).

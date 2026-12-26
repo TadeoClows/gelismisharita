@@ -29,6 +29,9 @@ public final class ModConfig {
     public boolean showPlayers = true;
     public boolean showXaeroWaypoints = false;
     public boolean showTopBar = true;
+    public SelfMarkerMode selfMarkerMode = SelfMarkerMode.AUTO_HIDE_WITH_XAERO;
+    /** Side of the untouched square at the minimap centre, in GUI pixels. 0 disables it. */
+    public int xaeroIndicatorCutout = 9;
     public String activeProfileName = WebMapProfile.DEFAULT_NAME;
     public Map<String, WebMapProfile> profiles = new LinkedHashMap<>();
     public MinimapGeometry minimap = new MinimapGeometry();
@@ -100,16 +103,30 @@ public final class ModConfig {
     public void ensureDefaults() {
         if (profiles == null) profiles = new LinkedHashMap<>();
         profiles.values().removeIf(p -> p == null);
-        profiles.computeIfAbsent(WebMapProfile.DEFAULT_NAME, k -> new WebMapProfile());
+        if (profiles.isEmpty()) profiles.put(WebMapProfile.DEFAULT_NAME, new WebMapProfile());
         profiles.values().forEach(WebMapProfile::ensureDefaults);
-        if (activeProfileName == null || !profiles.containsKey(activeProfileName)) {
-            activeProfileName = WebMapProfile.DEFAULT_NAME;
-        }
+        activeProfileName = resolveActiveName();
         if (minimap == null) minimap = new MinimapGeometry();
+        if (selfMarkerMode == null) selfMarkerMode = SelfMarkerMode.AUTO_HIDE_WITH_XAERO;
+        xaeroIndicatorCutout = Math.max(0, Math.min(32, xaeroIndicatorCutout));
+    }
+
+    /**
+     * Deterministic: the selected profile if it has a usable URL, otherwise the first
+     * one in file order that does, otherwise the selection, "default", or the first.
+     */
+    private String resolveActiveName() {
+        WebMapProfile selected = activeProfileName == null ? null : profiles.get(activeProfileName);
+        if (selected != null && selected.isConfigured()) return activeProfileName;
+        for (Map.Entry<String, WebMapProfile> e : profiles.entrySet()) {
+            if (e.getValue().isConfigured()) return e.getKey();
+        }
+        if (selected != null) return activeProfileName;
+        return profiles.containsKey(WebMapProfile.DEFAULT_NAME)
+                ? WebMapProfile.DEFAULT_NAME : profiles.keySet().iterator().next();
     }
 
     public WebMapProfile activeProfile() {
-        WebMapProfile p = profiles.get(activeProfileName);
-        return p != null ? p : profiles.get(WebMapProfile.DEFAULT_NAME);
+        return profiles.get(activeProfileName);
     }
 }

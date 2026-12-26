@@ -2,8 +2,10 @@ package dev.gelismisharita;
 
 import dev.gelismisharita.config.ConfigMigrator;
 import dev.gelismisharita.config.ModConfig;
+import dev.gelismisharita.config.ProfileManager;
 import dev.gelismisharita.input.KeyBindings;
 import dev.gelismisharita.poi.PoiStore;
+import dev.gelismisharita.screen.WebMapScreen;
 import dev.gelismisharita.tile.ProviderRegistry;
 import dev.gelismisharita.tile.TileService;
 import dev.gelismisharita.ui.MapProjection;
@@ -16,8 +18,11 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,6 +43,7 @@ public final class GelismisHaritaClient implements ClientModInitializer {
     private static volatile ModConfig config;
     private static volatile TileService tileService;
     private static volatile PoiStore poiStore;
+    private static ProfileManager profileManager;
 
     private static MinimapOverlay minimapOverlay;
     private static WorldMapRegionLayer worldMapRegionLayer;
@@ -76,6 +82,13 @@ public final class GelismisHaritaClient implements ClientModInitializer {
                 }
             }
 
+            KeyBinding open = KeyBindings.openSwitcher();
+            while (open != null && open.wasPressed()) {
+                if (client.currentScreen == null && client.player != null) {
+                    client.setScreen(new WebMapScreen(null));
+                }
+            }
+
             TileService svc = tileService;
             if (svc != null) {
                 svc.tick();
@@ -101,6 +114,14 @@ public final class GelismisHaritaClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             // Exact class (or subclass): a "GuiMap" prefix also matches unrelated Xaero screens.
             if (XaeroBridge.isGuiMap(screen)) {
+                Text label = Text.translatable("screen.gelismisharita.switcher.button");
+                var buttons = Screens.getButtons(screen);
+                // Init runs again on resize and on return from the switcher.
+                buttons.removeIf(w -> label.equals(w.getMessage()));
+                buttons.add(ButtonWidget.builder(label,
+                                b -> client.setScreen(new WebMapScreen(screen)))
+                        .dimensions(scaledWidth / 2 - 40, scaledHeight - 46, 80, 20)
+                        .build());
                 ScreenEvents.afterRender(screen).register(
                         (s, drawContext, mouseX, mouseY, tickDelta) -> {
                             try {
@@ -157,6 +178,20 @@ public final class GelismisHaritaClient implements ClientModInitializer {
             }
         }
         return c;
+    }
+
+    /** Client thread only. */
+    public static ProfileManager profiles() {
+        if (profileManager == null) {
+            profileManager = new ProfileManager(getConfig(), FabricLoader.getInstance().getConfigDir(),
+                    () -> {
+                        TileService svc = tileService;
+                        if (svc != null) {
+                            svc.reset();
+                        }
+                    });
+        }
+        return profileManager;
     }
 
     public static TileService getTileService() {

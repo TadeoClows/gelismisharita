@@ -8,6 +8,7 @@ import org.lwjgl.glfw.GLFW;
 public final class KeyBindings {
 
     private static KeyBinding toggleMinimap;
+    private static KeyBinding openSwitcher;
 
     private KeyBindings() {}
 
@@ -19,6 +20,15 @@ public final class KeyBindings {
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_UNKNOWN,
                 "key.categories.gelismisharita"));
+        openSwitcher = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.gelismisharita.open_switcher",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_K,
+                "key.categories.gelismisharita"));
+    }
+
+    public static KeyBinding openSwitcher() {
+        return openSwitcher;
     }
 
     public static KeyBinding toggleMinimap() {

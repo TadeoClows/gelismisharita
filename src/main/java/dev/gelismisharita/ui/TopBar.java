@@ -1,5 +1,6 @@
 package dev.gelismisharita.ui;
 
+import dev.gelismisharita.GelismisHaritaClient;
 import dev.gelismisharita.config.ModConfig;
 import dev.gelismisharita.minimap.MinimapProjection;
 import net.minecraft.client.MinecraftClient;
@@ -24,7 +25,7 @@ public final class TopBar {
         TextRenderer tr = client.textRenderer;
         if (tr == null) return;
 
-        String text = buildStatusText();
+        String text = buildStatusText(config);
         int textWidth = tr.getWidth(text);
         int barWidth = Math.max(textWidth + 8, (int) proj.innerSize);
 
@@ -47,11 +48,11 @@ public final class TopBar {
         return c != null && c.currentScreen != null;
     }
 
-    /** Host only: a full URL can carry tokens and would show up in screenshots. */
-    private static String buildStatusText() {
+    /** Profile and host only: a full URL can carry tokens and would show up in screenshots. */
+    private static String buildStatusText(ModConfig config) {
         String url = MinimapOverlay.activeBaseUrl;
         if (url == null || url.isEmpty()) {
-            return "Gelişmiş Harita - no source configured";
+            return "No web map source - open Web Maps (default key: K)";
         }
         String host = null;
         try {
@@ -59,6 +60,8 @@ public final class TopBar {
         } catch (IllegalArgumentException ignored) {
             // shown as "custom source"
         }
-        return "Gelişmiş Harita - " + (host != null ? host : "custom source");
+        String text = config.activeProfileName + ": " + (host != null ? host : "custom source");
+        String problem = GelismisHaritaClient.getTileService().problem();
+        return problem == null ? text : text + " (" + problem + ")";
     }
 }

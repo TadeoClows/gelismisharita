@@ -25,14 +25,15 @@ public final class MinimapTileLayer {
         int zoom = scheme.zoomFor(proj.pixelsPerBlock, dynmapPixelsPerBlock);
         double blocksPerTile = scheme.blocksPerTile(zoom, dynmapPixelsPerBlock);
         if (!(blocksPerTile > 0)) return quads;
+        double originZ = scheme.originZ(baseUrl, dynmapPixelsPerBlock);
 
         MinimapProjection.WorldBounds bounds = proj.visibleWorldBounds(playerX, playerZ);
         int centerTX = (int) Math.floor(playerX / blocksPerTile);
-        int centerTZ = (int) Math.floor(playerZ / blocksPerTile);
+        int centerTZ = (int) Math.floor((playerZ - originZ) / blocksPerTile);
         int minTX = Math.max(centerTX - MAX_TILES_PER_AXIS, (int) Math.floor(bounds.minX() / blocksPerTile));
         int maxTX = Math.min(centerTX + MAX_TILES_PER_AXIS, (int) Math.floor(bounds.maxX() / blocksPerTile));
-        int minTZ = Math.max(centerTZ - MAX_TILES_PER_AXIS, (int) Math.floor(bounds.minZ() / blocksPerTile));
-        int maxTZ = Math.min(centerTZ + MAX_TILES_PER_AXIS, (int) Math.floor(bounds.maxZ() / blocksPerTile));
+        int minTZ = Math.max(centerTZ - MAX_TILES_PER_AXIS, (int) Math.floor((bounds.minZ() - originZ) / blocksPerTile));
+        int maxTZ = Math.min(centerTZ + MAX_TILES_PER_AXIS, (int) Math.floor((bounds.maxZ() - originZ) / blocksPerTile));
 
         double width = blocksPerTile * proj.pixelsPerBlock * proj.calScaleX;
         double height = blocksPerTile * proj.pixelsPerBlock * proj.calScaleY;
@@ -48,7 +49,7 @@ public final class MinimapTileLayer {
                 if (tile.isClosed() || tile.texture() == null) continue;
 
                 MinimapProjection.ScreenPos center = proj.worldToScreen(
-                        (tx + 0.5) * blocksPerTile, (tz + 0.5) * blocksPerTile, playerX, playerZ);
+                        (tx + 0.5) * blocksPerTile, (tz + 0.5) * blocksPerTile + originZ, playerX, playerZ);
                 int[] region = scheme.sourceRegion(tile.width(), tile.height());
                 quads.add(new TileQuad(tile.textureId(), center.x(), center.y(), width, height,
                         proj.rotationRadians, opacity,

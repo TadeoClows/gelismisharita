@@ -28,7 +28,10 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
@@ -39,6 +42,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 
 /**
  * Public methods must be called on the client (render) thread. Downloads run on a pool
@@ -69,7 +73,11 @@ public final class TileService implements AutoCloseable {
     private final ConcurrentHashMap<TileId, TileState> tileStates = new ConcurrentHashMap<>();
     private final AtomicBoolean prbmDiagnosticLogged = new AtomicBoolean(false);
     private final AtomicLong textureSequence = new AtomicLong();
+    private final ExecutorService probeExecutor;
     private volatile boolean closed;
+    private volatile String lastProblem;
+    private volatile boolean anyLoaded;
+    private final AtomicBoolean problemLogged = new AtomicBoolean(false);
     private Source source;
 
     public TileService(Path cacheDir) {
@@ -85,6 +93,25 @@ public final class TileService implements AutoCloseable {
                 new ScheduledThreadPoolExecutor(1, daemon("gelismisharita-tile-watchdog"));
         timer.setRemoveOnCancelPolicy(true);
         this.watchdog = timer;
+        this.probeExecutor = Executors.newSingleThreadExecutor(daemon("gelismisharita-probe"));
+    }
+
+    /** Bounded download used by the switcher's test button. Never touches the tile cache. */
+    @FunctionalInterface
+    public interface Fetcher {
+        byte[] fetch(String url) throws IOException;
+    }
+
+    /** Runs work off the client thread with this service's HTTP limits. */
+    public <T> CompletableFuture<T> probe(Function<Fetcher, T> work) {
+        if (closed) return CompletableFuture.failedFuture(new IllegalStateException("closed"));
+        return CompletableFuture.supplyAsync(
+                () -> work.apply(url -> downloadUrl(url, LimitedBody.MAX_TILE_BYTES)), probeExecutor);
+    }
+
+    /** Why nothing is showing, or null once any tile from the current source has loaded. */
+    public String problem() {
+        return anyLoaded ? null : lastProblem;
     }
 
     public record TileId(String sourceId, int zoom, int x, int z) {}
@@ -208,6 +235,9 @@ public final class TileService implements AutoCloseable {
         tileStates.clear();
         states.forEach(this::release);
         source = null;
+        lastProblem = null;
+        anyLoaded = false;
+        problemLogged.set(false);
     }
 
     private void load(TileId id, TileState state, Source src, Path cacheFile) {
@@ -220,6 +250,7 @@ public final class TileService implements AutoCloseable {
                 handedOff = true;
             } else {
                 state.unsupportedUntilMillis = System.currentTimeMillis() + UNSUPPORTED_TTL_MILLIS;
+                report(id, state, "not a usable PNG");
                 if (src.scheme() == TileScheme.BLUEMAP_3X) {
                     logPrbmOnce(prepared.conversion());
                 } else {
@@ -229,12 +260,22 @@ public final class TileService implements AutoCloseable {
         } catch (HttpStatusException e) {
             state.retryAfterMillis = System.currentTimeMillis()
                     + (e.status == 404 ? MISSING_COOLDOWN_MILLIS : FAILURE_COOLDOWN_MILLIS);
+            report(id, state, "HTTP " + e.status);
             LOGGER.debug("Tile {}: {}", id, e.getMessage());
         } catch (Exception e) {
             state.retryAfterMillis = System.currentTimeMillis() + FAILURE_COOLDOWN_MILLIS;
+            report(id, state, e.getClass().getSimpleName());
             LOGGER.debug("Tile fetch failed for {} ({}): {}", id, src.scheme().providerId(), e.toString());
         } finally {
             if (!handedOff) state.loading.set(false);
+        }
+    }
+
+    private void report(TileId id, TileState state, String problem) {
+        if (tileStates.get(id) != state) return;      // from a source we already left
+        lastProblem = problem;
+        if (problemLogged.compareAndSet(false, true)) {
+            LOGGER.warn("First tile problem for this source: {} ({})", problem, id);
         }
     }
 
@@ -329,6 +370,7 @@ public final class TileService implements AutoCloseable {
             state.loaded = new LoadedTile(texture, texId, width, height,
                     System.currentTimeMillis() + prepared.freshForMillis());
             if (previous != null && previous.markClosed()) destroyTexture(previous);
+            anyLoaded = true;
         } catch (Exception e) {
             deleteQuietly(cacheFile);
             state.retryAfterMillis = System.currentTimeMillis() + FAILURE_COOLDOWN_MILLIS;
@@ -352,7 +394,7 @@ public final class TileService implements AutoCloseable {
                 .uri(URI.create(url))
                 .timeout(HTTP_TIMEOUT)
                 .header("Accept-Encoding", "gzip")
-                .header("User-Agent", "gelismisharita/0.1 (+fabric)")
+                .header("User-Agent", "gelismisharita/0.2 (+fabric)")
                 .GET()
                 .build();
         HttpResponse<InputStream> response;
@@ -462,6 +504,7 @@ public final class TileService implements AutoCloseable {
         closed = true;
         reset();
         downloadPool.shutdownNow();
+        probeExecutor.shutdownNow();
         watchdog.shutdownNow();
         httpClient.shutdownNow();
     }

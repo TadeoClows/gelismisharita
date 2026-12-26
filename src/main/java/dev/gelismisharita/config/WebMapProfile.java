@@ -1,5 +1,7 @@
 package dev.gelismisharita.config;
 
+import java.net.URI;
+
 /** One web map source plus its calibration against the minimap. Plain Gson DTO. */
 public final class WebMapProfile {
 
@@ -23,6 +25,52 @@ public final class WebMapProfile {
     public double scaleY = DEFAULT_SCALE;
     public double offsetX = DEFAULT_OFFSET;
     public double offsetY = DEFAULT_OFFSET;
+
+    /** Adds https://, and drops the query, fragment and index.html of a pasted browser URL. */
+    public static String normalizeUrl(String raw) {
+        if (raw == null || raw.isBlank()) return "";
+        String s = raw.strip();
+        if (!s.contains("://")) s = "https://" + s;
+        if (s.contains("{x}")) return s;          // tile template: keep as written
+        int cut = s.indexOf('#');
+        if (cut >= 0) s = s.substring(0, cut);
+        cut = s.indexOf('?');
+        if (cut >= 0) s = s.substring(0, cut);
+        if (s.endsWith("/index.html")) s = s.substring(0, s.length() - "/index.html".length());
+        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        return s;
+    }
+
+    public static boolean isValidUrl(String normalized) {
+        try {
+            URI uri = URI.create(normalized.replace("{", "").replace("}", ""));
+            String scheme = uri.getScheme();
+            return uri.getHost() != null
+                    && ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    public boolean isConfigured() {
+        return isValidUrl(normalizeUrl(baseUrl));
+    }
+
+    public WebMapProfile copy() {
+        WebMapProfile c = new WebMapProfile();
+        c.provider = provider;
+        c.baseUrl = baseUrl;
+        c.world = world;
+        c.mapId = mapId;
+        c.dimension = dimension;
+        c.dynmapPixelsPerBlock = dynmapPixelsPerBlock;
+        c.opacity = opacity;
+        c.scaleX = scaleX;
+        c.scaleY = scaleY;
+        c.offsetX = offsetX;
+        c.offsetY = offsetY;
+        return c;
+    }
 
     public double effectiveScaleX() { return saneScale(scaleX); }
     public double effectiveScaleY() { return saneScale(scaleY); }

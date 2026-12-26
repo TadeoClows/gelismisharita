@@ -28,6 +28,24 @@ public final class ShapeClipper {
         return Math.abs(dx) <= half && Math.abs(dy) <= half;
     }
 
+    /** The area of rects minus hole, as non-overlapping rectangles. */
+    public static List<ClipRect> subtract(List<ClipRect> rects, ClipRect hole) {
+        List<ClipRect> out = new ArrayList<>();
+        for (ClipRect r : rects) {
+            if (hole.x2() <= r.x1() || hole.x1() >= r.x2() || hole.y2() <= r.y1() || hole.y1() >= r.y2()) {
+                out.add(r);
+                continue;
+            }
+            int top = Math.max(r.y1(), hole.y1());
+            int bottom = Math.min(r.y2(), hole.y2());
+            if (r.y1() < top) out.add(new ClipRect(r.x1(), r.y1(), r.x2(), top));
+            if (bottom < r.y2()) out.add(new ClipRect(r.x1(), bottom, r.x2(), r.y2()));
+            if (r.x1() < hole.x1()) out.add(new ClipRect(r.x1(), top, hole.x1(), bottom));
+            if (hole.x2() < r.x2()) out.add(new ClipRect(hole.x2(), top, r.x2(), bottom));
+        }
+        return out;
+    }
+
     /**
      * Scissor rectangles covering the mask. Vanilla scissor is rectangular only, so a
      * circle is approximated with horizontal bands.

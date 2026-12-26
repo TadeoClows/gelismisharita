@@ -4,7 +4,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Tile (x, z) at abstract zoom n covers [x*B, (x+1)*B) x [z*B, (z+1)*B) blocks, B = blocksPerTile(n).
+ * Tile (x, z) at abstract zoom n covers [x*B, (x+1)*B) x [z*B, (z+1)*B) blocks, shifted in Z by
+ * originZ(), B = blocksPerTile(n).
  * Abstract zoom 0 is always the most detailed; buildTileUrl converts to each server's naming.
  */
 public enum TileScheme {
@@ -45,6 +46,15 @@ public enum TileScheme {
             case BLUEMAP_3X -> 32.0;
         };
         return base * Math.pow(zoomFactor, zoom);
+    }
+
+    /**
+     * World Z shift of the tile grid. Dynmap's web client (hdmap.js) offsets rows by one
+     * base tile: the tile named (x, -z) covers the blocks just north of the abstract cell.
+     */
+    public double originZ(String baseUrl, int dynmapPixelsPerBlock) {
+        if (this != DYNMAP_FLAT || baseUrl.contains("{x}")) return 0.0;
+        return -128.0 / Math.max(1, dynmapPixelsPerBlock);
     }
 
     /** Zoom whose native resolution is closest to the on-screen pixels per block. */

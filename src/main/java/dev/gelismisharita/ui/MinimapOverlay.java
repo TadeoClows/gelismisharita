@@ -2,6 +2,7 @@ package dev.gelismisharita.ui;
 
 import dev.gelismisharita.GelismisHaritaClient;
 import dev.gelismisharita.config.ModConfig;
+import dev.gelismisharita.config.SelfMarkerMode;
 import dev.gelismisharita.config.WebMapProfile;
 import dev.gelismisharita.minimap.MinimapProjection;
 import dev.gelismisharita.minimap.ShapeClipper;
@@ -39,6 +40,8 @@ public final class MinimapOverlay {
     private final TopBar topBar = new TopBar();
 
     private String resolvedProvider;
+    private String rawUrl;
+    private String usableUrl = "";
 
     public void render(DrawContext context, float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -80,8 +83,18 @@ public final class MinimapOverlay {
         }
 
         // Tiles and grid need a real mask; a circle is several rectangular bands.
-        for (ShapeClipper.ClipRect clip : ShapeClipper.clipRects(shape, proj.centerX, proj.centerY,
-                proj.innerSize, CIRCLE_BAND_HEIGHT)) {
+        List<ShapeClipper.ClipRect> clips = ShapeClipper.clipRects(shape, proj.centerX, proj.centerY,
+                proj.innerSize, CIRCLE_BAND_HEIGHT);
+        boolean xaero = GelismisHaritaClient.isXaeroMiniMapPresent();
+        SelfMarkerMode markerMode = config.selfMarkerMode;
+        if (xaero && markerMode.keepsXaeroIndicatorClear() && config.xaeroIndicatorCutout > 0) {
+            // Leave Xaero's own indicator uncovered, whichever mod happens to draw first.
+            int x = (int) Math.round(proj.centerX - config.xaeroIndicatorCutout / 2.0);
+            int y = (int) Math.round(proj.centerY - config.xaeroIndicatorCutout / 2.0);
+            clips = ShapeClipper.subtract(clips, new ShapeClipper.ClipRect(
+                    x, y, x + config.xaeroIndicatorCutout, y + config.xaeroIndicatorCutout));
+        }
+        for (ShapeClipper.ClipRect clip : clips) {
             context.enableScissor(clip.x1(), clip.y1(), clip.x2(), clip.y2());
             try {
                 tileLayer.draw(context, quads, clip);
@@ -101,10 +114,7 @@ public final class MinimapOverlay {
             if (config.showPlayers && !GelismisHaritaClient.isXaeroFairPlay()) {
                 livePlayerOverlay.render(context, proj, client, playerX, playerZ, tickDelta);
             }
-            // The tiles can cover Xaero's own arrow, so draw ours last.
-            MinimapProjection.ScreenPos self = proj.worldToScreen(playerX, playerZ, playerX, playerZ);
-            PlayerMarker.draw(context, self.x(), self.y(), proj.rotationRadians,
-                    (float) Math.toRadians(playerYaw), SELF_COLOR);
+            drawSelfMarker(context, proj, markerMode.placement(xaero), playerX, playerZ, playerYaw);
         } finally {
             context.disableScissor();
         }
@@ -116,8 +126,28 @@ public final class MinimapOverlay {
         }
     }
 
+    private static void drawSelfMarker(DrawContext context, MinimapProjection proj,
+                                       SelfMarkerMode.Placement placement,
+                                       double playerX, double playerZ, float playerYaw) {
+        double x = proj.centerX;
+        double y = proj.centerY;
+        if (placement == SelfMarkerMode.Placement.NONE) return;
+        if (placement == SelfMarkerMode.Placement.MAP_POSITION) {
+            MinimapProjection.ScreenPos self = proj.worldToScreen(playerX, playerZ, playerX, playerZ);
+            x = self.x();
+            y = self.y();
+        }
+        PlayerMarker.draw(context, x, y, proj.rotationRadians,
+                (float) Math.toRadians(playerYaw), SELF_COLOR);
+    }
+
     private void syncSource(ModConfig config, WebMapProfile profile) {
-        activeBaseUrl = profile.baseUrl.strip();
+        if (!Objects.equals(rawUrl, profile.baseUrl)) {
+            rawUrl = profile.baseUrl;
+            String url = WebMapProfile.normalizeUrl(rawUrl);
+            usableUrl = WebMapProfile.isValidUrl(url) ? url : "";
+        }
+        activeBaseUrl = usableUrl;
         // resolve() warns on unknown slugs, so only call it when the value changes.
         if (!Objects.equals(resolvedProvider, profile.provider)) {
             resolvedProvider = profile.provider;
